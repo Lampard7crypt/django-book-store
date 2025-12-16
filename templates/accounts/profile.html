@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ profile_user.get_full_name|default:profile_user.username }} (@{{ profile_user.username }}){% endblock %}
+
+{% block content %}
+<div class="container section">
+  
+  <div class="profile-header">
+    <div class="profile-header__avatar">
+      {% if profile_user.avatar_url %}
+        <img src="{{ profile_user.avatar_url }}" alt="{{ profile_user.username }}" class="avatar avatar--xl" />
+      {% else %}
+        <span class="avatar avatar--xl avatar--placeholder"><i data-lucide="user"></i></span>
+      {% endif %}
+    </div>
+    <div class="profile-header__info">
+      <h1 class="profile-header__name">{{ profile_user.get_full_name|default:profile_user.username }}</h1>
+      <p class="profile-header__username">@{{ profile_user.username }}</p>
+      
+      {% if profile_user.bio %}
+        <p class="profile-header__bio">{{ profile_user.bio }}</p>
+      {% endif %}
+      
+      <p class="profile-header__meta">Joined {{ profile_user.date_joined|date:"F Y" }} &middot; {{ books.count }} book{{ books.count|pluralize }}</p>
+      
+      {% if is_own_profile %}
+        <div class="profile-header__actions" style="margin-top: 1rem;">
+          <a href="{% url 'edit_profile' profile_user.username %}" class="btn btn--ghost">
+            <i data-lucide="pencil"></i> Edit Profile
+          </a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <hr style="border:0; border-top:1px solid var(--border); margin: var(--space-2xl) 0;">
+
+  <div class="profile-books">
+    <h2 style="margin-bottom: var(--space-lg); font-size: 1.3rem;">
+      Books by {{ profile_user.first_name|default:profile_user.username }}
+    </h2>
+    
+    {% if books %}
+      <div class="genre-book-grid">
+        {% if is_own_profile %}
+          <a href="{% url 'books:post' %}" class="book-card book-card--grid new-book-card" aria-label="Post a Book">
+            <div class="book-card__cover book-card__cover--placeholder" style="border: 2px dashed var(--border); background: transparent;">
+              <i data-lucide="plus" style="width:48px;height:48px;stroke:var(--accent);"></i>
+            </div>
+            <div style="text-align:center; padding-top:var(--space-sm); font-weight:500; color:var(--text-primary);">
+              Post a Book
+            </div>
+          </a>
+        {% endif %}
+        {% for book in books %}
+          <a href="{{ book.get_absolute_url }}" class="book-card book-card--grid" aria-label="{{ book.title }}">
+            {% if book.cover_url %}
+              <img src="{{ book.cover_url }}" alt="{{ book.title }} cover" class="book-card__cover" loading="lazy" />
+            {% else %}
+              <div class="book-card__cover book-card__cover--placeholder">
+                <i data-lucide="book"></i>
+              </div>
+            {% endif %}
+            <div class="book-card__overlay">
+              <span class="book-card__title">{{ book.title|truncatechars:40 }}</span>
+              {% if book.average_rating %}
+                <div class="book-card__rating">
+                  {% for i in "12345" %}
+                    {% if forloop.counter <= book.average_rating %}
+                      <i data-lucide="star" class="star-filled"></i>
+                    {% else %}
+                      <i data-lucide="star" class="star-empty"></i>
+                    {% endif %}
+                  {% endfor %}
+                  <span class="book-card__rating-val">{{ book.average_rating }}</span>
+                </div>
+              {% endif %}
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state" style="padding: 2rem 0;">
+        <i data-lucide="book-dashed"></i>
+        <h3>No books yet</h3>
+        <p>{{ profile_user.first_name|default:profile_user.username }} hasn't posted any books.</p>
+        {% if is_own_profile %}
+          <a href="{% url 'books:post' %}" class="btn btn--primary" style="margin-top: 1rem;">Post Your First Book</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
