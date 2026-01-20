@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ book.title }}{% endblock %}
+{% block meta_description %}{{ book.description|truncatechars:155 }}{% endblock %}
+
+{% block content %}
+<article class="book-detail container">
+
+  <!-- Cover -->
+  <div class="book-detail__cover-wrap">
+    {% if book.cover_url %}
+      <img src="{{ book.cover_url }}" alt="{{ book.title }} cover" class="book-detail__cover" />
+    {% else %}
+      <div class="book-detail__cover book-detail__cover--placeholder">
+        <i data-lucide="book-open"></i>
+      </div>
+    {% endif %}
+
+    <!-- Download button -->
+    {% if book.has_files %}
+      <div class="download-wrap" style="margin-top: 1rem;">
+        <button class="btn btn--primary btn--full" data-download-trigger>
+          <i data-lucide="download"></i> Download
+          <i data-lucide="chevron-down"></i>
+        </button>
+        <div class="download-dropdown">
+          {% for fmt_key, fmt_label, fmt_url in book.available_formats %}
+            <a href="{% url 'books:download' book.pk fmt_key %}" class="download-option">
+              <i data-lucide="file-down"></i> {{ fmt_label }}
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- Edit / Delete (only for the author) -->
+    {% if user == book.author %}
+      <div style="margin-top: 0.75rem; display:flex; gap:0.5rem; flex-direction:column;">
+        <a href="{% url 'books:edit' book.pk %}" class="btn btn--ghost btn--sm btn--full">
+          <i data-lucide="pencil"></i> Edit Book
+        </a>
+        <a href="{% url 'books:delete' book.pk %}" class="btn btn--danger btn--sm btn--full">
+          <i data-lucide="trash-2"></i> Delete Book
+        </a>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Info -->
+  <div class="book-detail__info">
+
+    <!-- Genres -->
+    <div class="book-detail__genres">
+      {% for genre in book.genres.all %}
+        <a href="{{ genre.get_absolute_url }}" class="badge">{{ genre.name }}</a>
+      {% endfor %}
+    </div>
+
+    <!-- Title -->
+    <h1 class="book-detail__title">{{ book.title }}</h1>
+
+    <!-- Author -->
+    <a href="{{ book.author.get_absolute_url }}" class="book-detail__author-link">
+      <i data-lucide="user" style="width:14px;height:14px;vertical-align:middle;"></i>
+      {{ book.author.get_full_name|default:book.author.username }}
+    </a>
+
+    <!-- Rating row -->
+    <div class="book-detail__rating-row">
+      <div>
+        {% if avg_rating %}
+          <div class="book-detail__avg-score">{{ avg_rating }}</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">{{ rating_count }} rating{{ rating_count|pluralize }}</div>
+        {% else %}
+          <div style="color:var(--text-muted); font-size:0.9rem;">No ratings yet</div>
+        {% endif %}
+      </div>
+
+      <!-- Stars display -->
+      <div class="star-rating" aria-label="Average rating">
+        {% for i in star_range %}
+          {% if avg_rating and i <= avg_rating %}
+            <i data-lucide="star" class="star-filled" style="width:22px;height:22px;"></i>
+          {% else %}
+            <i data-lucide="star" class="star-empty" style="width:22px;height:22px;"></i>
+          {% endif %}
+        {% endfor %}
+      </div>
+
+      <!-- User rating widget -->
+      {% if user.is_authenticated %}
+        <div style="border-left:1px solid var(--border);padding-left:1rem;margin-left:auto;">
+          <p style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.4rem;">
+            {% if user_rating %}Your rating{% else %}Rate this book{% endif %}
+          </p>
+          <div class="star-rating" id="user-star-rating" data-book-id="{{ book.pk }}" data-current="{{ user_rating.score|default:0 }}">
+            {% for i in star_range %}
+              <button
+                class="star-btn {% if user_rating and i <= user_rating.score %}is-active{% endif %}"
+                data-score="{{ i }}"
+                aria-label="Rate {{ i }} star{{ i|pluralize }}"
+                title="{{ i }} star{{ i|pluralize }}"
+              >
+                <i data-lucide="star"></i>
+              </button>
+            {% endfor %}
+          </div>
+        </div>
+      {% else %}
+        <p style="margin-left:auto;font-size:0.8rem;color:var(--text-muted);">
+          <a href="{% url 'accounts:login' %}">Sign in</a> to rate this book
+        </p>
+      {% endif %}
+    </div>
+
+    <!-- Description -->
+    <div class="book-detail__description">
+      {{ book.description|linebreaksbr }}
+    </div>
+
+    <!-- Posted date -->
+    <p style="font-size:0.8rem;color:var(--text-muted);">
+      Posted {{ book.created_at|date:"F j, Y" }}
+      {% if book.updated_at != book.created_at %}
+        &middot; Updated {{ book.updated_at|date:"F j, Y" }}
+      {% endif %}
+    </p>
+
+  </div>
+</article>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const ratingWidget = document.getElementById('user-star-rating');
+  if (!ratingWidget) return;
+
+  const bookId   = ratingWidget.dataset.bookId;
+  const buttons  = ratingWidget.querySelectorAll('.star-btn');
+  const csrfToken = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+
+  // Hover preview
+  buttons.forEach((btn) => {
+    btn.addEventListener('mouseenter', () => {
+      const hover = parseInt(btn.dataset.score);
+      buttons.forEach(b => {
+        b.classList.toggle('is-active', parseInt(b.dataset.score) <= hover);
+      });
+    });
+  });
+
+  ratingWidget.addEventListener('mouseleave', () => {
+    const current = parseInt(ratingWidget.dataset.current) || 0;
+    buttons.forEach(b => {
+      b.classList.toggle('is-active', parseInt(b.dataset.score) <= current);
+    });
+  });
+
+  // Submit rating via AJAX
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const score = parseInt(btn.dataset.score);
+      try {
+        const res = await fetch(`/books/${bookId}/rate/`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': csrfToken,
+          },
+          body: `score=${score}`,
+        });
+        const data = await res.json();
+        if (data.success) {
+          ratingWidget.dataset.current = data.score;
+          buttons.forEach(b => {
+            b.classList.toggle('is-active', parseInt(b.dataset.score) <= data.score);
+          });
+          // Update the displayed average
+          const avgEl = document.querySelector('.book-detail__avg-score');
+          if (avgEl && data.avg) avgEl.textContent = data.avg;
+        }
+      } catch (e) {
+        console.error('Rating failed', e);
+      }
+    });
+  });
+});
+</script>
+{% endblock %}

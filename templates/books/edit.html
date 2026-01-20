@@ -1,0 +1,199 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Edit {{ book.title }} | Biblioverse{% endblock %}
+
+{% block content %}
+<div class="container section" style="max-width: 800px;">
+  
+  <div style="margin-bottom:var(--space-xl);">
+    <a href="{{ book.get_absolute_url }}" style="font-size:0.85rem;color:var(--text-muted);display:inline-flex;align-items:center;gap:4px;margin-bottom:var(--space-md);">
+      <i data-lucide="arrow-left" style="width:14px;height:14px;"></i> Back to Book
+    </a>
+    <h1>Edit Book</h1>
+    <p class="text-secondary">Update details or upload new file formats.</p>
+  </div>
+
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="alert alert--danger">
+        {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- Book Details -->
+    <div style="background:var(--bg-surface); padding:var(--space-xl); border-radius:var(--radius-lg); border:1px solid var(--border); margin-bottom:var(--space-xl);">
+      <h2 style="font-size:1.1rem; margin-bottom:var(--space-md);">Book Details</h2>
+      
+      <div class="form-group">
+        <label for="{{ form.title.id_for_label }}" class="form-label">{{ form.title.label }}</label>
+        {{ form.title }}
+        {% if form.title.errors %}
+          <div class="form-error">{% for error in form.title.errors %}<span>{{ error }}</span>{% endfor %}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.description.id_for_label }}" class="form-label">{{ form.description.label }}</label>
+        {{ form.description }}
+        {% if form.description.errors %}
+          <div class="form-error">{% for error in form.description.errors %}<span>{{ error }}</span>{% endfor %}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.genres.id_for_label }}" class="form-label">{{ form.genres.label }}</label>
+        {{ form.genres }}
+        <div class="form-help">Hold Ctrl (or Cmd) to select multiple genres.</div>
+        {% if form.genres.errors %}
+          <div class="form-error">{% for error in form.genres.errors %}<span>{{ error }}</span>{% endfor %}</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Files -->
+    <div style="background:var(--bg-surface); padding:var(--space-xl); border-radius:var(--radius-lg); border:1px solid var(--border); margin-bottom:var(--space-xl);">
+      <h2 style="font-size:1.1rem; margin-bottom:var(--space-md);">Update Files</h2>
+      
+      <p style="font-size:0.9rem; margin-bottom:var(--space-md); color:var(--text-secondary);">
+        Uploading a new file will replace the existing one. Leave empty to keep the current files.
+      </p>
+
+      <div class="form-group">
+        <label for="{{ form.cover.id_for_label }}" class="form-label">
+          Cover Image
+          {% if book.cover_url %}<span style="font-weight:normal;color:var(--text-muted);font-size:0.8rem;">(Currently uploaded)</span>{% endif %}
+        </label>
+        {{ form.cover }}
+        {% if form.cover.errors %}
+          <div class="form-error">{% for error in form.cover.errors %}<span>{{ error }}</span>{% endfor %}</div>
+        {% endif %}
+      </div>
+
+      <hr style="border:0; border-top:1px solid var(--border); margin:var(--space-lg) 0;">
+
+      <div class="form-row" style="display:flex; gap:1rem; flex-wrap:wrap;">
+        <div class="form-group" style="flex:1; min-width:200px;">
+          <label for="{{ form.pdf.id_for_label }}" class="form-label">
+            PDF File
+            {% if book.pdf_url %}<span style="font-weight:normal;color:var(--text-muted);font-size:0.8rem;">(Currently uploaded)</span>{% endif %}
+          </label>
+          {{ form.pdf }}
+          {% if form.pdf.errors %}
+            <div class="form-error">{% for error in form.pdf.errors %}<span>{{ error }}</span>{% endfor %}</div>
+          {% endif %}
+        </div>
+        
+        <div class="form-group" style="flex:1; min-width:200px;">
+          <label for="{{ form.epub.id_for_label }}" class="form-label">
+            ePUB File
+            {% if book.epub_url %}<span style="font-weight:normal;color:var(--text-muted);font-size:0.8rem;">(Currently uploaded)</span>{% endif %}
+          </label>
+          {{ form.epub }}
+          {% if form.epub.errors %}
+            <div class="form-error">{% for error in form.epub.errors %}<span>{{ error }}</span>{% endfor %}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-group" style="flex:1; min-width:200px;">
+          <label for="{{ form.docx.id_for_label }}" class="form-label">
+            DOCX File
+            {% if book.docx_url %}<span style="font-weight:normal;color:var(--text-muted);font-size:0.8rem;">(Currently uploaded)</span>{% endif %}
+          </label>
+          {{ form.docx }}
+          {% if form.docx.errors %}
+            <div class="form-error">{% for error in form.docx.errors %}<span>{{ error }}</span>{% endfor %}</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:1rem;">
+      <button type="submit" class="btn btn--primary">Save Changes</button>
+      <a href="{{ book.get_absolute_url }}" class="btn btn--ghost">Cancel</a>
+    </div>
+
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const select = document.getElementById('id_genres');
+  if (!select) return;
+
+  // Create containers
+  const container = document.createElement('div');
+  container.className = 'genre-pills-container';
+
+  const unselectedGroup = document.createElement('div');
+  unselectedGroup.className = 'genre-pill-group';
+  
+  // The user asked for "the ones that are clicked show up at the bottom of the list"
+  const selectedLabel = document.createElement('div');
+  selectedLabel.style.fontSize = '0.85rem';
+  selectedLabel.style.color = 'var(--text-muted)';
+  selectedLabel.style.marginTop = '0.5rem';
+  selectedLabel.textContent = 'Selected Genres:';
+  
+  const selectedGroup = document.createElement('div');
+  selectedGroup.className = 'genre-pill-group';
+
+  // Build pills
+  Array.from(select.options).forEach(opt => {
+    const pill = document.createElement('div');
+    pill.className = 'genre-pill';
+    pill.textContent = opt.text;
+    
+    if (opt.selected) {
+      pill.classList.add('is-selected');
+      // Add a check icon for selected pills
+      pill.innerHTML = `<i data-lucide="check" style="width:14px;height:14px;"></i> ${opt.text}`;
+      selectedGroup.appendChild(pill);
+    } else {
+      unselectedGroup.appendChild(pill);
+    }
+
+    pill.addEventListener('click', () => {
+      opt.selected = !opt.selected;
+      
+      if (opt.selected) {
+        pill.classList.add('is-selected');
+        pill.innerHTML = `<i data-lucide="check" style="width:14px;height:14px;"></i> ${opt.text}`;
+        selectedGroup.appendChild(pill);
+      } else {
+        pill.classList.remove('is-selected');
+        pill.innerHTML = opt.text; // remove icon
+        
+        // Find the right place to put it back (alphabetical)
+        const siblings = Array.from(unselectedGroup.children);
+        let inserted = false;
+        for (let i = 0; i < siblings.length; i++) {
+          if (opt.text.localeCompare(siblings[i].textContent) < 0) {
+            unselectedGroup.insertBefore(pill, siblings[i]);
+            inserted = true;
+            break;
+          }
+        }
+        if (!inserted) unselectedGroup.appendChild(pill);
+      }
+      lucide.createIcons();
+    });
+  });
+
+  container.appendChild(unselectedGroup);
+  container.appendChild(selectedLabel);
+  container.appendChild(selectedGroup);
+  
+  select.parentNode.insertBefore(container, select.nextSibling);
+  lucide.createIcons();
+  
+  // Hide the original help text since we don't need Ctrl/Cmd instructions anymore
+  const helpText = select.parentNode.querySelector('.form-help');
+  if(helpText) helpText.style.display = 'none';
+});
+</script>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ genre.name }} Books{% endblock %}
+{% block meta_description %}Browse all {{ genre.name }} books on Biblioverse. Download in PDF, ePUB or DOCX format.{% endblock %}
+
+{% block content %}
+<div class="container section">
+
+  <div style="margin-bottom:var(--space-xl);">
+    <a href="{% url 'core:home' %}" style="font-size:0.85rem;color:var(--text-muted);display:inline-flex;align-items:center;gap:4px;margin-bottom:var(--space-md);">
+      <i data-lucide="arrow-left" style="width:14px;height:14px;"></i> Back to Home
+    </a>
+    <h1>{{ genre.name }}</h1>
+    <p class="text-secondary" style="margin-top:var(--space-xs);">
+      {{ books.count }} book{{ books.count|pluralize }} in this genre
+    </p>
+  </div>
+
+  {% if books %}
+    <div class="genre-book-grid">
+      {% for book in books %}
+        <a href="{{ book.get_absolute_url }}" class="book-card book-card--grid" aria-label="{{ book.title }}">
+          {% if book.cover_url %}
+            <img src="{{ book.cover_url }}" alt="{{ book.title }} cover" class="book-card__cover" loading="lazy" />
+          {% else %}
+            <div class="book-card__cover book-card__cover--placeholder">
+              <i data-lucide="book"></i>
+            </div>
+          {% endif %}
+          <div class="book-card__overlay">
+            <span class="book-card__title">{{ book.title|truncatechars:40 }}</span>
+            <a href="{{ book.author.get_absolute_url }}" class="book-card__author" onclick="event.stopPropagation()">
+              {{ book.author.get_full_name|default:book.author.username }}
+            </a>
+            {% if book.average_rating %}
+              <div class="book-card__rating">
+                {% for i in "12345" %}
+                  {% if forloop.counter <= book.average_rating %}
+                    <i data-lucide="star" class="star-filled"></i>
+                  {% else %}
+                    <i data-lucide="star" class="star-empty"></i>
+                  {% endif %}
+                {% endfor %}
+                <span class="book-card__rating-val">{{ book.average_rating }}</span>
+              </div>
+            {% endif %}
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <i data-lucide="inbox"></i>
+      <h2>No {{ genre.name }} books yet</h2>
+      <p>Be the first to post one!</p>
+      {% if user.is_authenticated %}
+        <a href="{% url 'books:post' %}" class="btn btn--primary">
+          <i data-lucide="plus-circle"></i> Post a Book
+        </a>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
