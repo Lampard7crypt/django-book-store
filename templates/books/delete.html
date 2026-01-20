@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete {{ book.title }} | Biblioverse{% endblock %}
+
+{% block content %}
+<div class="container section" style="max-width: 600px; text-align: center; padding-top: 4rem;">
+  
+  <div style="margin-bottom: var(--space-xl);">
+    <i data-lucide="alert-triangle" style="width: 64px; height: 64px; color: var(--danger); margin-bottom: 1rem;"></i>
+    <h1 style="margin-bottom: 0.5rem;">Delete Book?</h1>
+    <p class="text-secondary" style="font-size: 1.1rem;">
+      Are you sure you want to permanently delete <strong>"{{ book.title }}"</strong>?
+    </p>
+    <p class="text-muted" style="margin-top: 0.5rem; font-size: 0.9rem;">
+      This action cannot be undone and will remove all files, ratings, and data associated with this book.
+    </p>
+  </div>
+
+  <form method="post" style="display: flex; gap: 1rem; justify-content: center; margin-top: 2rem;">
+    {% csrf_token %}
+    <a href="{{ book.get_absolute_url }}" class="btn btn--ghost">Cancel</a>
+    <button type="submit" class="btn btn--danger">
+      <i data-lucide="trash-2"></i> Yes, Delete Book
+    </button>
+  </form>
+
+</div>
+{% endblock %}

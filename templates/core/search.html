@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+
+{% block title %}Search{% endblock %}
+
+{% block content %}
+<div class="container section">
+
+  <h1 style="margin-bottom:var(--space-md);">
+    {% if query %}Search results for &ldquo;{{ query }}&rdquo;{% else %}Search{% endif %}
+  </h1>
+
+  {% if query %}
+
+    <!-- Authors -->
+    {% if authors %}
+      <section style="margin-bottom:var(--space-2xl);">
+        <h2 style="margin-bottom:var(--space-md);font-size:1.1rem;color:var(--text-secondary);">
+          <i data-lucide="users" style="width:16px;height:16px;vertical-align:middle;"></i>
+          Authors ({{ authors.count }})
+        </h2>
+        <div class="author-results">
+          {% for author in authors %}
+            <a href="{{ author.get_absolute_url }}" class="author-card">
+              {% if author.avatar_url %}
+                <img src="{{ author.avatar_url }}" alt="{{ author.username }}" class="avatar avatar--md" />
+              {% else %}
+                <span class="avatar avatar--md avatar--placeholder"><i data-lucide="user"></i></span>
+              {% endif %}
+              <div>
+                <div class="author-card__name">{{ author.get_full_name|default:author.username }}</div>
+                <div class="author-card__username">@{{ author.username }}</div>
+                <div class="author-card__count">{{ author.books.count }} book{{ author.books.count|pluralize }}</div>
+              </div>
+            </a>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+    <!-- Books -->
+    {% if books %}
+      <section>
+        <h2 style="margin-bottom:var(--space-md);font-size:1.1rem;color:var(--text-secondary);">
+          <i data-lucide="book-open" style="width:16px;height:16px;vertical-align:middle;"></i>
+          Books ({{ books.count }})
+        </h2>
+        <div class="genre-book-grid">
+          {% for book in books %}
+            <a href="{{ book.get_absolute_url }}" class="book-card book-card--grid" aria-label="{{ book.title }}">
+              {% if book.cover_url %}
+                <img src="{{ book.cover_url }}" alt="{{ book.title }} cover" class="book-card__cover" loading="lazy" />
+              {% else %}
+                <div class="book-card__cover book-card__cover--placeholder">
+                  <i data-lucide="book"></i>
+                </div>
+              {% endif %}
+              <div class="book-card__overlay">
+                <span class="book-card__title">{{ book.title|truncatechars:40 }}</span>
+                <a href="{{ book.author.get_absolute_url }}" class="book-card__author" onclick="event.stopPropagation()">
+                  {{ book.author.get_full_name|default:book.author.username }}
+                </a>
+              </div>
+            </a>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+    {% if not books and not authors %}
+      <div class="empty-state">
+        <i data-lucide="search-x"></i>
+        <h2>No results for &ldquo;{{ query }}&rdquo;</h2>
+        <p>Try a different keyword or browse by genre.</p>
+        <a href="{% url 'core:home' %}" class="btn btn--ghost">Browse Genres</a>
+      </div>
+    {% endif %}
+
+  {% else %}
+    <p class="text-secondary">Enter a search term to find books and authors.</p>
+  {% endif %}
+
+</div>
+{% endblock %}
