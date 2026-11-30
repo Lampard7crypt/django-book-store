@@ -2,15 +2,6 @@
 
 Biblioverse is a modern, community-driven web application for discovering, reading, and sharing books. Built with Django and modern web technologies, it allows users to post their favorite reads, browse by genre, rate books, and download them in various formats like PDF, ePUB, and DOCX.
 
-## Demo
-
-![Biblioverse Animated Demo](demo_media/demo.webp)
-
-<div align="center">
-  <img src="demo_media/home.png" width="49%" alt="Home Page" />
-  <img src="demo_media/detail.png" width="49%" alt="Book Detail Page" />
-</div>
-
 ## Features
 
 - **User Accounts:** Custom profile system with avatars, sign-up, login, and personalized user dashboard.
